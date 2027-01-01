@@ -51,7 +51,9 @@ set `BLENDER_SRC` to a clean Blender checkout at
 `b7eecff4f6e3cec86c355b08c2606477440f3d35`. Run `./scripts/benchmark`
 from the project root. This downloads the four smaller pinned repositories,
 builds and executes their code and writes to `bin/whole/scheduled`.
-Review the upstream sources before running.
+To review the sources first, run `python3 bench/whole/run.py --prepare`
+to fetch and check the pinned revisions without compiling or executing them.
+Read the [dependency notes](../../docs/DEPENDENCIES.md) before use.
 
 The [runner](run.py) alternates order within each pair and times warmed
 calls in fresh processes. [Analysis](compare.py) uses 10,000 bootstrap

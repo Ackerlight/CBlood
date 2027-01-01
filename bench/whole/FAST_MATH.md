@@ -2,7 +2,7 @@
 
 See the [latest preview comparison](SCHEDULED.md) for the Kalman scheduling change.
 
-The three easing libraries beat Clang -O3 in all three consecutive groups of
+In the earlier build, the three easing libraries beat Clang -O3 in all three consecutive groups of
 24 pairs. The smallest advantage was Penner's. Kalman had a lower overall
 median but lost its first group. Its update and getter instructions are
 essentially the same as Clang's, with an additional Blood receiver null

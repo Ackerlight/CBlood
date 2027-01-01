@@ -4,6 +4,13 @@ cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
+# --save-blood must not overwrite source through an alias.
+cp examples/demo.c "$tmp/input.c"
+ln "$tmp/input.c" "$tmp/alias"
+if ./cblood --build "$tmp/input.c" --save-blood "$tmp/alias" -o "$tmp/program" 2>"$tmp/error"; then exit 1; fi
+grep -q 'separate destination' "$tmp/error"
+cmp examples/demo.c "$tmp/input.c"
+
 # Link once against the original library, then replace it without relinking.
 clang -std=c11 -fPIC -c examples/buffer.c -o "$tmp/buffer.o"
 clang++ -std=c++17 -fPIC -c examples/ops.cpp -o "$tmp/ops.o"

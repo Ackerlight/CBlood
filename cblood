@@ -59,7 +59,10 @@ def run():
     library = args.shared or args.static
     if args.save_blood:
         dest = args.save_blood.resolve()
-        if not (library or args.build) or dest in [p.resolve() for p in args.sources + ([args.o] if args.o else [])]:
+        others = args.sources + ([args.o] if args.o else [])
+        if (not (library or args.build) or dest.is_dir() or
+                any(dest == p.resolve() or (dest.exists() and p.exists() and dest.samefile(p))
+                    for p in others)):
             parser.error('--save-blood requires a separate destination and a compiled output mode')
     if (args.i or args.c is not None) and len(args.sources) > 1:
         parser.error('command mode accepts at most one source file')
@@ -127,7 +130,14 @@ def execute(args, library):
             return 0
         if not executable and not library:
             raise ValueError('no main function, use -c EXPR, --emit-blood, --shared or --static')
-        blood = os.environ.get('BLOOD') or shutil.which('blood') or str(Path.home() / '.blood/bin/blood')
+        # Resolve the tool before switching into the temporary package directory.
+        configured = os.environ.get('BLOOD') or 'blood'
+        blood = shutil.which(os.path.expanduser(configured))
+        if not blood and not os.environ.get('BLOOD'):
+            blood = shutil.which(str(Path.home() / '.blood/bin/blood'))
+        if not blood:
+            raise ValueError('Blood compiler not found. Set BLOOD to its executable path.')
+        blood = os.path.abspath(blood)
         (root / 'main.blood').write_text(code)
         (root / 'package.blood').write_text('Package { name: "translated", ffi: Ffi { symbols: ["*"] } }\n')
         output = args.o.absolute() if args.o else root / 'command'

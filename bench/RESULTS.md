@@ -76,7 +76,7 @@ otool -L. It includes no original C or C++ implementations.
 
 Run from CBlood on macOS. Set FFMPEG_SRC to an FFmpeg checkout. Set
 IMATH_INCLUDE to the directory containing Imath/ImathFun.h to override
-the default /opt/homebrew/include.
+automatic discovery via `brew --prefix imath`.
 
 ```sh
 ./tests/check.sh

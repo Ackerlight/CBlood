@@ -6,4 +6,5 @@
 - Evaluate scalar expressions, build programs and create static or shared libraries.
 - Support selected classes, concrete templates, STL operations and locally caught exceptions.
 - Enable optional fast math and fused arithmetic on supported targets.
+- Resolve compiler paths before building and reject aliased source output paths.
 - Provide [five library swap tests and reproducible measurements](bench/whole/SCHEDULED.md).

@@ -117,6 +117,7 @@ python3 bench/whole/offgrid.py
 python3 bench/whole/compare.py bin/whole/artifacts/*/times.csv
 ```
 
+Use `python3 bench/whole/run.py --prepare` for checkout and revision checks alone.
 The runner fetches the four small GitHub checkouts at pinned commits into
 bin/whole when absent. For wcwidth it uses the local Blender upstream
 checkout. Set BLENDER_SRC to a clean checkout at the revision linked above.

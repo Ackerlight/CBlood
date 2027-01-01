@@ -4,7 +4,14 @@ cd "$(dirname "$0")/.."
 out=bin/real
 mkdir -p "$out"
 ff=${FFMPEG_SRC:?Set FFMPEG_SRC to your FFmpeg checkout}
-inc=${IMATH_INCLUDE:-/opt/homebrew/include}
+inc=${IMATH_INCLUDE:-}
+if [ -z "$inc" ] && command -v brew >/dev/null 2>&1; then
+    if prefix=$(brew --prefix imath 2>/dev/null); then inc="$prefix/include"; fi
+fi
+if [ ! -f "$inc/Imath/ImathFun.h" ] || [ -z "$inc" ]; then
+    echo 'Set IMATH_INCLUDE to the directory containing Imath/ImathFun.h' >&2
+    exit 1
+fi
 git -C "$ff" rev-parse HEAD || true
 grep IMATH_VERSION_STRING "$inc/Imath/ImathConfig.h"
 # Copy complete, self-contained upstream function definitions. Change only

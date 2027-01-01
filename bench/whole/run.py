@@ -148,5 +148,12 @@ def measure(key):
 if __name__=='__main__':
     if sys.platform!='darwin':
         sys.exit('This loader and symbol check requires macOS.')
+    if sys.argv[1:] == ['--prepare']:
+        for key in sources:
+            print(key, checkout(key))
+        sys.exit(0)
+    for key in sys.argv[1:]:
+        if key not in sources:
+            sys.exit('Expected --prepare or library names: ' + ', '.join(sources))
     results = [measure(key) for key in (sys.argv[1:] or sources)]
     sys.exit(0 if all(results) else 1)

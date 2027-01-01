@@ -49,10 +49,11 @@ with load, processor and workload. Fast math changes some numerical results.
 ./cblood examples/ops.cpp -i
 # Enter ops::scale(7, 3), then :quit or EOF
 ./cblood examples/demo.c
-./cblood --build examples/demo.c -o /tmp/factorial
-./cblood --emit-blood examples/demo.c -o /tmp/factorial.blood
+mkdir -p bin
+./cblood --build examples/demo.c -o bin/factorial
+./cblood --emit-blood examples/demo.c -o bin/factorial.blood
 ./cblood examples/features.cpp -c 'evaluate(-3)'
-./cblood --shared examples/features.cpp -o /tmp/features.dylib
+./cblood --shared examples/features.cpp -o bin/features.dylib
 ```
 
 The command interpreter compiles each expression to a fresh native executable
@@ -88,6 +89,7 @@ The second client constructs a class through its original header and checks
 templates, STL operations and exception handling across 201 inputs. The suite
 also links a separate static client and tests command and executable modes.
 
+Read the [upstream terms](docs/DEPENDENCIES.md) before running optional benchmarks.
 Run `./bench/build.sh` to compare against the local FFmpeg, Imath and libc++
 sources. See [benchmark results and setup](bench/RESULTS.md).
 
