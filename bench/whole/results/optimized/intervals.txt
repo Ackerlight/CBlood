@@ -1,0 +1,5 @@
+ah: 48 pairs, ratio 1.007, 95% block bootstrap interval [0.966, 1.046]
+ease: 48 pairs, ratio 1.004, 95% block bootstrap interval [0.960, 1.033]
+kalman: 48 pairs, ratio 0.927, 95% block bootstrap interval [0.923, 1.020]
+pen: 48 pairs, ratio 1.018, 95% block bootstrap interval [0.958, 1.060]
+wc: 48 pairs, ratio 0.381, 95% block bootstrap interval [0.366, 0.405]

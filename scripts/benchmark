@@ -1,0 +1,11 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")/.."
+: "${BLENDER_SRC:?Set BLENDER_SRC to the pinned Blender checkout in bench/whole/README.md}"
+export CBLOOD_ARTIFACTS="${CBLOOD_ARTIFACTS:-bin/whole/scheduled}"
+export CBLOOD_PAIRS="${CBLOOD_PAIRS:-72}"
+export CBLOOD_FAST_MATH=1
+python3 -Bu bench/whole/run.py kalman pen ah ease wc
+python3 -B bench/whole/offgrid.py
+python3 -B bench/whole/filter_streams.py
+python3 -B bench/whole/compare.py "$CBLOOD_ARTIFACTS"/{kalman,pen,ah,ease,wc}/times.csv

@@ -1,0 +1,10 @@
+ah 1 units, 31 symbols, 127007 observations, 0 different, peak 0 outside tolerance 0
+ah Clang 7.126 ns/call Blood 7.176 ns/call ratio 1.007
+kalman 1 units, 8 symbols, 196608 observations, 0 different, peak 0 outside tolerance 0
+kalman Clang 4.038 ns/call Blood 3.741 ns/call ratio 0.927
+wc 1 units, 4 symbols, 2236672 observations, 0 different, peak 0 outside tolerance 0
+wc Clang 24.360 ns/call Blood 9.285 ns/call ratio 0.381
+pen 11 units, 34 symbols, 278596 observations, 6393 different, peak 2.384185791015625e-07 outside tolerance 0
+pen Clang 7.046 ns/call Blood 7.169 ns/call ratio 1.018
+ease 1 units, 31 symbols, 122910 observations, 549 different, peak 2.220446049250313e-16 outside tolerance 0
+ease Clang 7.730 ns/call Blood 7.759 ns/call ratio 1.004

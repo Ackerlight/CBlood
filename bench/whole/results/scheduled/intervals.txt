@@ -1,0 +1,10 @@
+ah: consecutive groups of 24: 0.845, 0.879, 0.858, 69/72 faster pairs
+ah: 72 pairs, ratio 0.851, 95% block bootstrap interval [0.834, 0.876]
+ease: consecutive groups of 24: 0.829, 0.786, 0.849, 71/72 faster pairs
+ease: 72 pairs, ratio 0.830, 95% block bootstrap interval [0.792, 0.859]
+kalman: consecutive groups of 24: 0.984, 0.987, 0.992, 47/72 faster pairs
+kalman: 72 pairs, ratio 0.990, 95% block bootstrap interval [0.982, 0.996]
+pen: consecutive groups of 24: 0.908, 0.913, 0.929, 54/72 faster pairs
+pen: 72 pairs, ratio 0.914, 95% block bootstrap interval [0.900, 0.949]
+wc: consecutive groups of 24: 0.438, 0.406, 0.408, 72/72 faster pairs
+wc: 72 pairs, ratio 0.419, 95% block bootstrap interval [0.402, 0.434]

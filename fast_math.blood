@@ -1,0 +1,44 @@
+// Round to the nearest 1/512 by shifting the binary point. The biased
+// mantissa holds a signed fixed-point index in its low bits. Restrict the
+// scale to normal powers of two. The complement also catches NaN.
+@overflow(wrap)
+@inline(always)
+priv fn fast_exp2(x: f64) -> f64 needs { NativeMath } {
+    if !(std.f64.abs(x) <= 512.0f64) { return NativeMath.exp2(x) }
+    let t = x + 13194139533312.0f64
+    let r = x - (t - 13194139533312.0f64)
+    let bits = t.to_bits()
+    let frac = POWERS[bits & 511u64]
+    let scale = std.f64.from_bits(frac + (bits << 43u64))
+    // Degree four on [-1/1024,1/1024]. Round the higher coefficients
+    // to shorter immediates. Their combined contribution to the error is
+    // below 6e-18 throughout this interval.
+    let a = std.f64.fma(r, 0.009618125855922699f64, 0.05550411343574524f64)
+    let c = std.f64.fma(r, a, 0.24022650695951597f64)
+    return scale * std.f64.fma(r, std.f64.fma(r, c, 0.6931471805599453f64), 1.0f64)
+}
+
+// Reduce by a multiple of pi/256 using a split constant. Fold the cosine
+// phase into the lookup index so it adds no rounding to the argument.
+@inline(always)
+priv fn fast_trig(x: f64, phase: u64) -> f64 needs { NativeMath } {
+    if !(std.f64.abs(x) <= 256.0f64) {
+        if phase == 0u64 { return NativeMath.sin(x) }
+        return NativeMath.cos(x)
+    }
+    if phase == 0u64 && x == 0.0f64 { return x }
+    let t = std.f64.fma(x, 81.48733086305042f64, 6755399441055744.0f64)
+    let n = t - 6755399441055744.0f64
+    let high = std.f64.fma(n, -0.01227184630308513f64, x)
+    let r = std.f64.fma(n, -4.783776559169348e-19f64, high)
+    let i = (t.to_bits() + phase) & 511u64
+    let s = SINES[i]
+    let c = SINES[i + 128u64]
+    let z = r*r
+    // |r| <= pi/512 up to rounding.
+    let odd = std.f64.fma(z, 0.00833333283662796f64, -0.16666666666666666f64)
+    let even = std.f64.fma(z, -0.00138888880610466f64, 0.041666666666666664f64)
+    let sr = std.f64.fma(r*z, odd, r)
+    let cr = std.f64.fma(z, std.f64.fma(z, even, -0.5f64), 1.0f64)
+    return std.f64.fma(c, sr, s*cr)
+}

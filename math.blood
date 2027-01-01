@@ -1,0 +1,11 @@
+// Use the same platform math ABI as Clang for Darwin shared libraries.
+extern service NativeMath {
+    fn sin(x: f64) -> f64 = "sin"
+    fn cos(x: f64) -> f64 = "cos"
+    fn exp2(x: f64) -> f64 = "exp2"
+    fn pow(x: f64, y: f64) -> f64 = "pow"
+    fn sinf(x: f32) -> f32 = "sinf"
+    fn cosf(x: f32) -> f32 = "cosf"
+    fn exp2f(x: f32) -> f32 = "exp2f"
+    fn powf(x: f32, y: f32) -> f32 = "powf"
+}

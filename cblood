@@ -1,0 +1,151 @@
+#!/usr/bin/env python3
+"""Translate C/C++ functions to Blood, build libraries, or evaluate a command."""
+import argparse
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+sys.dont_write_bytecode = True
+from translator import Unit, translate
+
+ERRORS = (OSError, ValueError, subprocess.CalledProcessError)
+
+
+def link_macos(root, code, aliases, output):
+    """Expose the bare Blood callbacks under the requested C++/C symbols."""
+    public = set(re.findall(r'^@export\("([^"]+)"\)', code, re.M))
+    public -= {n.replace('cblood_leaf_', 'cblood_root_', 1) for n in aliases.values()}
+    public.update(aliases)
+    public.update(['blood_cdylib_last_trap', 'blood_thread_enter', 'blood_thread_leave',
+                   'blood_last_trap_code', 'blood_last_trap_msg'])
+    (root / 'exports').write_text(''.join('_' + n + '\n' for n in sorted(public)))
+    cmd = ['clang', '-dynamiclib', '-Wl,-dead_strip', '-Wl,-force_load,translated.a', '-Wl,-exported_symbols_list,exports',
+           '-Xlinker', '-install_name', '-Xlinker', '@rpath/' + output.name, '-o', str(output)]
+    for name, target in aliases.items():
+        cmd.append(f'-Wl,-alias,_{target},_{name}')
+    subprocess.run(cmd, cwd=root, check=True)
+
+
+def run():
+    parser = argparse.ArgumentParser(description=__doc__)
+    version = Path(__file__).resolve().with_name('VERSION').read_text().strip()
+    parser.add_argument('--version', action='version', version='CBlood ' + version)
+    parser.add_argument('sources', nargs='*', type=Path)
+    command = parser.add_mutually_exclusive_group()
+    command.add_argument('-c', metavar='EXPR', help='evaluate a scalar expression, optionally with one source file')
+    command.add_argument('-i', action='store_true', help='read one expression per line until EOF or :quit')
+    parser.add_argument('-x', choices=['c', 'c++'], help='override input language')
+    parser.add_argument('-I', action='append', default=[], metavar='DIR')
+    parser.add_argument('-D', action='append', default=[], metavar='MACRO')
+    parser.add_argument('-o', type=Path, help='destination for source or compiled artifact')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--emit-blood', action='store_true', help='write native Blood source')
+    mode.add_argument('--shared', action='store_true', help='build a shared library')
+    mode.add_argument('--static', action='store_true', help='build a static library')
+    mode.add_argument('--build', action='store_true', help='build an executable')
+    parser.add_argument("--no-optimize", action="store_true", help="disable specialized Blood lowering")
+    parser.add_argument('--fast-math', action='store_true',
+                        help='allow f64 math approximations and tune eligible method FMAs in optimized macOS shared libraries')
+    parser.add_argument('--fp-contract', choices=['off','on'], default='off',
+                        help='allow single-rounding floating multiply-add within expressions')
+    parser.add_argument('--save-blood', type=Path, help='save the exact Blood input used for a build')
+    args = parser.parse_args()
+    if args.fast_math and (not args.shared or args.no_optimize or sys.platform != 'darwin'):
+        parser.error('--fast-math requires an optimized macOS --shared build')
+    library = args.shared or args.static
+    if args.save_blood:
+        dest = args.save_blood.resolve()
+        if not (library or args.build) or dest in [p.resolve() for p in args.sources + ([args.o] if args.o else [])]:
+            parser.error('--save-blood requires a separate destination and a compiled output mode')
+    if (args.i or args.c is not None) and len(args.sources) > 1:
+        parser.error('command mode accepts at most one source file')
+    if args.i:
+        if args.o or library or args.build or args.emit_blood:
+            parser.error('-i cannot be combined with file output')
+        status = 0
+        while True:
+            try:
+                line = input('cblood> ' if sys.stdin.isatty() else '').strip()
+            except (EOFError, KeyboardInterrupt):
+                return status
+            if line == ':quit':
+                return status
+            if not line:
+                continue
+            args.c = line
+            try:
+                status = execute(args, False) or status
+            except ERRORS as error:
+                print(f'cblood: {error}', file=sys.stderr)
+                status = 1
+    if not args.sources and args.c is None:
+        parser.error('provide source files or -c EXPR')
+    if library and args.c is not None:
+        parser.error('-c requires executable or source output')
+    if (library or args.build) and not args.o:
+        parser.error('compiled output requires -o PATH')
+    if args.o and not (library or args.build or args.emit_blood):
+        parser.error('select --build, --shared, --static or --emit-blood for -o')
+    if args.o and (args.o.is_dir() or any(p.exists() and args.o.exists() and args.o.samefile(p)
+                                        for p in args.sources)):
+        parser.error('choose a separate output file')
+    return execute(args, library)
+
+
+def execute(args, library):
+    flags = ['-I' + d for d in args.I] + ['-D' + d for d in args.D]
+    with tempfile.TemporaryDirectory(prefix='cblood-') as tmp:
+        root = Path(tmp)
+        sources = [(p, args.x == 'c++' if args.x else p.suffix != '.c') for p in args.sources]
+        if args.c is not None:
+            # Include the source so Clang performs overload resolution and
+            # infers the expression type, including for file-local helpers.
+            cpp = sources[0][1] if sources else args.x != 'c'
+            code = sources[0][0].read_text() if sources else ''
+            if sources:
+                flags.extend(['-iquote', str(sources[0][0].resolve().parent)])
+            expr = args.c.strip().removesuffix(';')
+            decl = 'auto cblood_eval()' if cpp else f'__typeof__(({expr})) cblood_eval(void)'
+            path = root / ('command.cpp' if cpp else 'command.c')
+            path.write_text(code + f'\n{decl} {{ return ({expr}); }}\n')
+            sources = [(path, cpp)]
+        units = [Unit(p, cpp, flags) for p, cpp in sources]
+        aliases = {} if args.shared and sys.platform == 'darwin' else None
+        code, executable = translate(units, args.c is not None, library, not args.no_optimize,
+                                     aliases, args.fp_contract == 'on', args.fast_math)
+        if args.save_blood:
+            args.save_blood.write_text(code)
+        if args.emit_blood:
+            if args.o:
+                args.o.write_text(code)
+            else:
+                sys.stdout.write(code)
+            return 0
+        if not executable and not library:
+            raise ValueError('no main function, use -c EXPR, --emit-blood, --shared or --static')
+        blood = os.environ.get('BLOOD') or shutil.which('blood') or str(Path.home() / '.blood/bin/blood')
+        (root / 'main.blood').write_text(code)
+        (root / 'package.blood').write_text('Package { name: "translated", ffi: Ffi { symbols: ["*"] } }\n')
+        output = args.o.absolute() if args.o else root / 'command'
+        cmd = [blood, 'build', 'translated' if library else 'translated.main', '--release', '-o',
+               'translated.a' if aliases else str(output)]
+        if library:
+            cmd.extend(['--emit', 'staticlib' if args.static or aliases else 'cdylib'])
+        build = subprocess.run(cmd, cwd=root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        if build.returncode:
+            sys.stderr.buffer.write(build.stdout)
+            build.check_returncode()
+        if aliases:
+            link_macos(root, code, aliases, output)
+        return 0 if args.o else subprocess.call([str(output)])
+
+
+if __name__ == '__main__':
+    try:
+        sys.exit(run())
+    except ERRORS as error:
+        sys.exit(f'cblood: {error}')

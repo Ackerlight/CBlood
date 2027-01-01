@@ -1,0 +1,15 @@
+// Clang has already checked const access. Keep nullable pointers and aliasing
+// across the ABI, unwrapping only at the point of a C dereference.
+priv fn address<T>(p: Option<std.ffi.MutPtr<T>>) -> std.ffi.MutPtr<T> {
+    match p {
+        .Some(q) => q,
+        .None => std.ffi.MutPtr.null(),
+    }
+}
+
+priv fn present<T>(p: Option<std.ffi.MutPtr<T>>) -> bool {
+    match p {
+        .Some(_) => true,
+        .None => false,
+    }
+}

@@ -1,0 +1,47 @@
+// Keep first-argument tie breaking and unordered comparisons.
+priv fn cpp_min<T: std.Ord + std.Copy>(a: T, b: T) -> T {
+    if b < a { b } else { a }
+}
+priv fn cpp_max<T: std.Ord + std.Copy>(a: T, b: T) -> T {
+    if a < b { b } else { a }
+}
+priv fn cpp_clamp<T: std.Ord + std.Copy>(x: T, low: T, high: T) -> T {
+    if x < low { low } else { if high < x { high } else { x } }
+}
+
+@overflow(wrap)
+priv fn cpp_sum(xs: Vec<i32>, seed: i32) -> i32 {
+    let total = seed
+    for item in xs { total += item }
+    total
+}
+
+// Select one value from an otherwise unobserved sorted vector. Flipping the
+// sign bit maps signed order to unsigned lexicographic byte order.
+@overflow(wrap)
+priv fn cpp_rank(xs: Vec<i32>, at: u64) -> i32 {
+    assert at < xs.len()
+    let remaining = at
+    let prefix = 0u32
+    let mask = 0u32
+    let shift = 32u32
+    while shift > 0 {
+        shift -= 8
+        let counts: [u64; 256] = [0u64; 256]
+        for value in xs {
+            let key = value.to_u32() ^ 2147483648u32
+            if (key & mask) == prefix {
+                counts[((key >> shift) & 255u32).to_u64()] += 1
+            }
+        }
+        for i in 0..256u64 {
+            if remaining < counts[i] {
+                prefix |= i.to_u32() << shift
+                break
+            }
+            remaining -= counts[i]
+        }
+        mask |= 255u32 << shift
+    }
+    (prefix ^ 2147483648u32).to_i32()
+}

@@ -1,0 +1,7 @@
+bin/
+dist/
+.blood/
+.venv/
+__pycache__/
+*.py[cod]
+.DS_Store

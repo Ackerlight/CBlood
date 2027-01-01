@@ -1,0 +1,10 @@
+8249ce40aa4a43c993ae5176b6b5acf0e17387c1
+#define IMATH_VERSION_STRING "3.2.3"
+Correctness passed
+Thread CPU ns/call                Clang      Blood    B/C       Clang IQR            Blood IQR
+FFmpeg vector_fmul_c             824.17    7873.88    9.554  [  640.23,  837.31] [ 7370.53, 8479.11]
+FFmpeg vector_dmul_c            2034.61    7965.12    3.915  [ 1883.34, 2230.54] [ 7889.41, 8012.14]
+FFmpeg dot double               4713.90    6677.41    1.417  [ 4617.07, 4756.16] [ 6549.35, 6802.53]
+Imath lerp+clamp scalar            1.99      12.09    6.078  [    1.98,    2.01] [   12.03,   12.24]
+Imath lerp+clamp batch          2742.38    8908.43    3.248  [ 2709.69, 2774.81] [ 8867.73, 8962.42]
+libc++ vector+sort             89220.00  154049.17    1.727  [82359.16,92377.50] [148608.75,156456.67]

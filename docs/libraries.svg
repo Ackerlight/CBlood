@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 364" role="img">
+<title>Median CPU nanoseconds per call across 72 pairs on Apple Silicon</title>
+<rect width="800" height="364" rx="12" fill="#101c2c"/>
+<g font-family="system-ui, sans-serif" font-size="14" fill="#eef5ff">
+<text x="22" y="31" font-weight="bold">Median CPU time · ns/call</text>
+<circle cx="538" cy="26" r="6" fill="#97b2d2"/><text x="551" y="31">Clang -O3</text>
+<circle cx="673" cy="26" r="6" fill="#45dfb1"/><text x="686" y="31">CBlood</text>
+<text x="22" y="77">SimpleKalmanFilter</text>
+<rect x="181" y="56" width="100.83" height="14" rx="3" fill="#97b2d2"/>
+<text x="290.83" y="68">4.201</text>
+<rect x="181" y="76" width="99.86" height="14" rx="3" fill="#45dfb1"/>
+<text x="289.86" y="88">4.161</text>
+<text x="22" y="137">ofPennerEasing</text>
+<rect x="181" y="116" width="190.14" height="14" rx="3" fill="#97b2d2"/>
+<text x="380.14" y="128">7.923</text>
+<rect x="181" y="136" width="173.82" height="14" rx="3" fill="#45dfb1"/>
+<text x="363.82" y="148">7.242</text>
+<text x="22" y="197">AHEasing</text>
+<rect x="181" y="176" width="156.44" height="14" rx="3" fill="#97b2d2"/>
+<text x="346.44" y="188">6.518</text>
+<rect x="181" y="196" width="133.09" height="14" rx="3" fill="#45dfb1"/>
+<text x="323.09" y="208">5.545</text>
+<text x="22" y="257">easing-functions</text>
+<rect x="181" y="236" width="154.22" height="14" rx="3" fill="#97b2d2"/>
+<text x="344.22" y="248">6.426</text>
+<rect x="181" y="256" width="127.96" height="14" rx="3" fill="#45dfb1"/>
+<text x="317.96" y="268">5.332</text>
+<text x="22" y="317">Blender wcwidth</text>
+<rect x="181" y="296" width="524.16" height="14" rx="3" fill="#97b2d2"/>
+<text x="714.16" y="308">21.840</text>
+<rect x="181" y="316" width="219.52" height="14" rx="3" fill="#45dfb1"/>
+<text x="409.52" y="328">9.147</text>
+</g></svg>
