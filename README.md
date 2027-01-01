@@ -13,16 +13,47 @@ resolves macros, types, namespaces and overloads. Blood compiles the generated
 functions, pointer helpers and ABI wrappers. The resulting libraries contain
 the Blood runtime and run without Python, Clang or the original implementations.
 
-Tested on Apple Silicon macOS with Apple Clang 21 and Blood 0.0.29. Install
-clang and clang++ on PATH. CBlood tries the BLOOD environment variable, blood
-on PATH, then ~/.blood/bin/blood. Run these examples from the CBlood directory.
+## Release targets
+
+The same source ZIP runs on all three targets. Install 64-bit Python 3.9+,
+Clang and Clang++ on PATH and [Blood 0.0.29](docs/DEPENDENCIES.md).
+Set `BLOOD` to the compiler executable if needed.
+
+| Target | Toolchain | Test coverage |
+|---|---|---|
+| Linux x86-64 | Ubuntu 24.04, Clang | Native CLI, executable and shared library swap |
+| macOS ARM64 | Apple Silicon, Xcode Command Line Tools | Same tests plus the extended macOS regression suite |
+| Windows x86-64 | LLVM Clang and lld-link, Visual Studio C++ Build Tools and Windows SDK | Native CLI, executable and DLL swap, experimental |
+
+Run `python tests/portable.py` on Windows or `python3 tests/portable.py`
+on Linux and macOS. The test builds a C function and a C++ function
+exported with `extern "C"`, links a client against Clang's library and
+runs that same client after replacing the library with Blood's build.
+Windows uses 32-bit `long` and 64-bit pointers. MSVC-decorated C++ exports
+are outside the preview. Use C linkage for DLL boundaries.
+The five-library timing and compatibility claims below apply to macOS ARM64.
+
+On Windows, use `python cblood` in place of `./cblood`, and use
+`.exe` and `.dll` output extensions. Run from the extracted CBlood directory.
 
 ## Quick start
+
+Windows PowerShell
+
+```powershell
+python cblood --version
+python cblood -c "6 * 7"
+python tests/portable.py
+```
+
+Linux and macOS
 
 ```sh
 ./cblood --version
 ./cblood -c '6 * 7'
 ./cblood --emit-blood examples/demo.c
+python3 tests/portable.py
+# Extended suite on macOS
 ./scripts/test
 ```
 
@@ -194,7 +225,7 @@ Supported math calls include sin, cos, sqrt, fabs and pow.
 
 ## Compatibility limits
 
-- Targets LP64 free functions with basic integer, bool, float and double
+- Targets LP64 and Windows LLP64 free functions with basic integer, bool, float and double
   types, common fixed-width aliases and single-level numeric pointers.
   Supports C linkage, namespaces, overloads, direct calls and recursion.
 - Supports initialized scalar locals, C-style indices assigned in the following

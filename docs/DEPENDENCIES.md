@@ -5,8 +5,9 @@ inputs, test clients and measurements. Python 3.9+ runs the frontend using
 the standard library. Install Clang and Clang++ for parsing and linking.
 Install [Blood 0.0.29](https://github.com/anomalyco/blood/releases/tag/v0.0.29)
 for native builds and expression evaluation. Set `BLOOD` to its executable
-if it is outside PATH and `~/.blood/bin`. The macOS workflow uses a pinned
-Blood toolchain archive and checks its SHA-256 digest.
+if it is outside PATH and `~/.blood/bin`. CI verifies SHA-256 digests of the pinned Linux x86-64, macOS ARM64
+and Windows x86-64 Blood archives. On Windows use 64-bit Python, LLVM
+with lld-link, Visual Studio C++ Build Tools and the Windows SDK.
 
 No toolchain, compiled library or upstream benchmark checkout is bundled.
 CBlood's MIT license covers its own source. Generated libraries can

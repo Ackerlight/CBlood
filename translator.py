@@ -1,4 +1,4 @@
-"""Lower Clang's typed AST to a single native Blood package (LP64 hosts)."""
+"""Lower Clang's typed AST to a single native Blood package (64-bit hosts)."""
 import json
 import platform
 from pathlib import Path
@@ -22,6 +22,8 @@ SCALARS = {
     'long': 'i64', 'unsigned long': 'u64', 'long long': 'i64',
     'unsigned long long': 'u64', 'size_t': 'u64', 'ptrdiff_t': 'i64',
 }
+if sys.platform == 'win32':  # LLP64, pointers and long long remain 64-bit.
+    SCALARS.update({'long': 'i32', 'unsigned long': 'u32'})
 for bits in (8, 16, 32, 64):
     SCALARS[f'int{bits}_t'] = f'i{bits}'
     SCALARS[f'uint{bits}_t'] = f'u{bits}'
@@ -80,6 +82,9 @@ def symbol(node):
     name = node.get('mangledName', '')
     if sys.platform == 'darwin':
         name = name.removeprefix('_')
+    # The generated command entry is internal and never exported by name.
+    if sys.platform == 'win32' and name.startswith('?cblood_eval@@') and node.get('command_entry'):
+        return 'cblood_eval'
     if not re.fullmatch('[A-Za-z_][A-Za-z_0-9]*', name):
         raise Unsupported(f'unsupported linker symbol {name!r}')
     return name
@@ -945,6 +950,8 @@ def translate(units, evaluate=False, library=False, optimize_code=True, aliases=
     symbols, functions = {}, []
     for unit in units:
         for node, local in unit.functions:
+            if evaluate and node['name'] == 'cblood_eval':
+                node['command_entry'] = True
             table = unit.locals if local else symbols
             key = symbol(node)
             if key in table:

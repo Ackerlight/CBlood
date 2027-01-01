@@ -1,6 +1,7 @@
 """Read the user portion of Clang's JSON dump and resolve header references lazily."""
 import json
 import mmap
+import os
 import re
 import subprocess
 import tempfile
@@ -18,7 +19,16 @@ class Dump:
     def __init__(self, command):
         with tempfile.TemporaryFile() as out:
             subprocess.run(command, stdout=out, check=True)
-            self.data = mmap.mmap(out.fileno(), 0, access=mmap.ACCESS_READ)
+            if os.name == 'nt':
+                # Clang's pretty-printed JSON may use CRLF. Normalize on disk
+                # so header-heavy ASTs still need only one line in memory.
+                out.seek(0)
+                with tempfile.TemporaryFile() as normalized:
+                    normalized.writelines(line.replace(b'\r\n', b'\n') for line in out)
+                    normalized.flush()
+                    self.data = mmap.mmap(normalized.fileno(), 0, access=mmap.ACCESS_READ)
+            else:
+                self.data = mmap.mmap(out.fileno(), 0, access=mmap.ACCESS_READ)
 
     def roots(self):
         start = 0

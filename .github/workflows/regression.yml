@@ -10,7 +10,21 @@ permissions:
 
 jobs:
   native:
-    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            target: macos-arm64
+            sha: f9d08c66232ecf20ac9b57653e9556fd1f21e956e72cae2ba7cf829e303e7e86
+          - os: ubuntu-24.04
+            target: linux-x86_64
+            sha: 9b79537d6096747979ea1d63d92a14aacd4a041ab8e1b4c6e8e74329ab421083
+          - os: windows-2022
+            target: windows-x86_64
+            sha: d171ec135ccffc0ef69a218c25bcb349578775ad614adc26799cbc832d1388bb
+    name: ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -21,16 +35,27 @@ jobs:
           python-version: '3.15.3'
       - name: Install verified Blood 0.0.29
         shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+          SHA: ${{ matrix.sha }}
         run: |
           set -euo pipefail
-          test "$(uname -m)" = arm64
-          archive="$RUNNER_TEMP/blood.tar.gz"
-          curl -fsSL --retry 3 https://github.com/anomalyco/blood/releases/download/v0.0.29/blood-0.0.29-macos-arm64.tar.gz -o "$archive"
-          echo "f9d08c66232ecf20ac9b57653e9556fd1f21e956e72cae2ba7cf829e303e7e86  $archive" | shasum -a 256 -c -
-          mkdir "$RUNNER_TEMP/toolchain"
-          tar -xzf "$archive" -C "$RUNNER_TEMP/toolchain"
-          exe=$(find "$RUNNER_TEMP/toolchain" -type f -name blood -print -quit)
-          test -x "$exe"
-          dirname "$exe" >> "$GITHUB_PATH"
-      - name: Test native translation and library swaps
+          case "$TARGET" in
+            windows-*) ext=zip; exe=blood.exe ;;
+            *) ext=tar.gz; exe=blood ;;
+          esac
+          cd "$RUNNER_TEMP"
+          archive="blood-0.0.29-$TARGET.$ext"
+          curl -fsSL --retry 3 "https://github.com/anomalyco/blood/releases/download/v0.0.29/$archive" -o "$archive"
+          python -c "import hashlib,sys; assert hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest()==sys.argv[2]" "$archive" "$SHA"
+          mkdir toolchain
+          if [[ $ext == zip ]]; then python -m zipfile -e "$archive" toolchain; else tar -xzf "$archive" -C toolchain; fi
+          dir=$(dirname "$(find "$PWD/toolchain" -type f -name "$exe" -print -quit)")
+          test -f "$dir/$exe"
+          if [[ $ext == zip ]]; then dir=$(cygpath -w "$dir"); fi
+          echo "$dir" >> "$GITHUB_PATH"
+      - name: Native program and shared library swap
+        run: python tests/portable.py
+      - name: Extended macOS regression suite
+        if: runner.os == 'macOS'
         run: ./scripts/test

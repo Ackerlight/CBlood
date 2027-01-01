@@ -140,7 +140,7 @@ def execute(args, library):
         blood = os.path.abspath(blood)
         (root / 'main.blood').write_text(code)
         (root / 'package.blood').write_text('Package { name: "translated", ffi: Ffi { symbols: ["*"] } }\n')
-        output = args.o.absolute() if args.o else root / 'command'
+        output = args.o.absolute() if args.o else root / ('command.exe' if os.name == 'nt' else 'command')
         cmd = [blood, 'build', 'translated' if library else 'translated.main', '--release', '-o',
                'translated.a' if aliases else str(output)]
         if library:
